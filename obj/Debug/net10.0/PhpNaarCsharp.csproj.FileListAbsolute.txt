@@ -84,5 +84,7 @@ C:\phpnaarc#\PhpNaarCsharp\obj\Debug\net10.0\PhpNaarCsharp.genruntimeconfig.cach
 C:\phpnaarc#\PhpNaarCsharp\obj\Debug\net10.0\ref\PhpNaarCsharp.dll
 C:\phpnaarc#\PhpNaarCsharp\obj\Debug\net10.0\scopedcss\Components\Pages\Docker.razor.rz.scp.css
 C:\phpnaarc#\PhpNaarCsharp\obj\Debug\net10.0\scopedcss\Components\Pages\AiAnalyse.razor.rz.scp.css
-C:\phpnaarc#\PhpNaarCsharp\obj\Debug\net10.0\compressed\hi7k63jvwg-{0}-wnpjzcpjbv-wnpjzcpjbv.gz
-C:\phpnaarc#\PhpNaarCsharp\obj\Debug\net10.0\compressed\czp2jtq3n1-{0}-wnpjzcpjbv-wnpjzcpjbv.gz
+C:\phpnaarc#\PhpNaarCsharp\obj\Debug\net10.0\PhpNaarCsharp.sourcelink.json
+C:\phpnaarc#\PhpNaarCsharp\obj\Debug\net10.0\scopedcss\Components\Pages\EfNaarSql.razor.rz.scp.css
+C:\phpnaarc#\PhpNaarCsharp\obj\Debug\net10.0\compressed\hi7k63jvwg-{0}-wfvkihcbwb-wfvkihcbwb.gz
+C:\phpnaarc#\PhpNaarCsharp\obj\Debug\net10.0\compressed\czp2jtq3n1-{0}-wfvkihcbwb-wfvkihcbwb.gz

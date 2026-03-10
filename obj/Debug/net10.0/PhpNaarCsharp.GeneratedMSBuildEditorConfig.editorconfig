@@ -81,3 +81,7 @@ build_metadata.AdditionalFiles.CssScope = b-pw2y9q4q9d
 [C:/phpnaarc\#/PhpNaarCsharp/Components/Pages/Docker.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xEb2NrZXIucmF6b3I=
 build_metadata.AdditionalFiles.CssScope = b-j1h2oa67ho
+
+[C:/phpnaarc\#/PhpNaarCsharp/Components/Pages/EfNaarSql.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xFZk5hYXJTcWwucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-h8uw029sko

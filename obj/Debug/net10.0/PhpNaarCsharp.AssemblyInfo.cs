@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("PhpNaarCsharp")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5adbe21c1edcb23d732dc0ffd6c5fac05d180bf2")]
 [assembly: System.Reflection.AssemblyProductAttribute("PhpNaarCsharp")]
 [assembly: System.Reflection.AssemblyTitleAttribute("PhpNaarCsharp")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

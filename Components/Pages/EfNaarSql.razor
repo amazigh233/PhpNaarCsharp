@@ -1,0 +1,349 @@
+@page "/ef-naar-sql"
+@layout FullscreenLayout
+@rendermode InteractiveServer
+@implements IDisposable
+
+<PageTitle>EF Core → SQL – AI Demo</PageTitle>
+
+<div class="ef-wrapper">
+
+    <div class="ef-header">
+        <div class="badge-ef">🤖 AI Database Vertaling</div>
+        <h1>EF Core Migration <span class="arrow-glow">→</span> SQL Script</h1>
+        <p>Druk op de knop om te zien hoe AI een EF Core migration omzet naar pure SQL</p>
+    </div>
+
+    <div class="code-arena">
+
+        <!-- Left: EF Core migration -->
+        <div class="code-panel">
+            <div class="panel-top">
+                <div class="dots"><span class="dot rd"></span><span class="dot yw"></span><span class="dot gn"></span></div>
+                <span class="file-label">20240310_CreateWebShop.cs</span>
+                <span class="lang-tag ef-tag">EF Core</span>
+            </div>
+            <pre class="code-pre">@efCode</pre>
+        </div>
+
+        <!-- Middle controls -->
+        <div class="controls">
+            @if (stage == Stage.Idle)
+            {
+                <button class="btn-ai" @onclick="StartConversion">
+                    <span class="btn-icon">⚡</span>
+                    Genereer<br/>SQL
+                </button>
+            }
+            else if (stage == Stage.Processing)
+            {
+                <div class="ai-working">
+                    <div class="ring-spinner"></div>
+                    <p>AI vertaalt...</p>
+                    <div class="progress-track">
+                        <div class="progress-bar" style="width:@progress%"></div>
+                    </div>
+                    <span class="progress-pct">@progress%</span>
+                </div>
+            }
+            else
+            {
+                <div class="ai-done">
+                    <div class="check-mark">✓</div>
+                    <p>Klaar!</p>
+                    <button class="btn-reset" @onclick="Reset">↺ Opnieuw</button>
+                </div>
+            }
+            <div class="mid-arrow @(stage != Stage.Idle ? "lit" : "")">→</div>
+        </div>
+
+        <!-- Right: SQL output -->
+        <div class="code-panel sql-variant @(stage != Stage.Idle ? "glowing" : "")">
+            <div class="panel-top">
+                <div class="dots"><span class="dot rd"></span><span class="dot yw"></span><span class="dot gn"></span></div>
+                <span class="file-label">20240310_CreateWebShop.sql</span>
+                <span class="lang-tag sql-tag">SQL</span>
+            </div>
+            <pre class="code-pre sql-code">@displayedCode<span class="cursor @(stage == Stage.Typing ? "" : "hidden")">█</span></pre>
+        </div>
+
+    </div>
+
+    <!-- Differences bar -->
+    @if (stage == Stage.Done)
+    {
+        <div class="diff-bar">
+            <span class="diff-title">Wat AI vertaalt:</span>
+            <div class="diff-item"><span class="before">CreateTable()</span> → <span class="after">CREATE TABLE</span></div>
+            <div class="diff-item"><span class="before">HasIndex()</span> → <span class="after">CREATE INDEX</span></div>
+            <div class="diff-item"><span class="before">HasForeignKey()</span> → <span class="after">FOREIGN KEY … REFERENCES</span></div>
+            <div class="diff-item"><span class="before">defaultValueSql</span> → <span class="after">DEFAULT …</span></div>
+            <div class="diff-item"><span class="before">OnDelete(DeleteBehavior)</span> → <span class="after">ON DELETE CASCADE / SET NULL</span></div>
+            <div class="diff-item"><span class="before">AddColumn()</span> → <span class="after">ALTER TABLE … ADD COLUMN</span></div>
+            <div class="diff-item"><span class="before">CreateIndex()</span> → <span class="after">CREATE UNIQUE INDEX</span></div>
+        </div>
+    }
+
+</div>
+
+@code {
+    private enum Stage { Idle, Processing, Typing, Done }
+    private Stage stage = Stage.Idle;
+    private int progress = 0;
+    private string displayedCode = "";
+
+    // ── EF Core Migration ────────────────────────────────────────────
+    private const string efCode =
+@"public partial class CreateWebShop : Migration
+{
+    protected override void Up(MigrationBuilder mb)
+    {
+        mb.CreateTable(
+            name: ""Customers"",
+            columns: t => new {
+                Id = t.Column<Guid>(nullable: false,
+                    defaultValueSql: ""NEWSEQUENTIALID()""),
+                Email = t.Column<string>(
+                    maxLength: 255, nullable: false),
+                FullName = t.Column<string>(
+                    maxLength: 120, nullable: false),
+                PasswordHash = t.Column<string>(
+                    maxLength: 512, nullable: false),
+                CreatedAt = t.Column<DateTime>(
+                    nullable: false,
+                    defaultValueSql: ""GETUTCDATE()""),
+                IsActive = t.Column<bool>(
+                    nullable: false, defaultValue: true)
+            },
+            constraints: t => {
+                t.PrimaryKey(""PK_Customers"", x => x.Id);
+            });
+
+        mb.CreateTable(
+            name: ""Products"",
+            columns: t => new {
+                Id     = t.Column<int>(nullable: false)
+                    .Annotation(""SqlServer:Identity"",""1,1""),
+                Sku    = t.Column<string>(
+                    maxLength: 50, nullable: false),
+                Name   = t.Column<string>(
+                    maxLength: 200, nullable: false),
+                Price  = t.Column<decimal>(
+                    type: ""decimal(18,2)"", nullable: false),
+                Stock  = t.Column<int>(
+                    nullable: false, defaultValue: 0),
+                CategoryId = t.Column<int>(nullable: false)
+            },
+            constraints: t => {
+                t.PrimaryKey(""PK_Products"", x => x.Id);
+                t.ForeignKey(
+                    name: ""FK_Products_Categories"",
+                    column: x => x.CategoryId,
+                    principalTable: ""Categories"",
+                    principalColumn: ""Id"",
+                    onDelete: ReferentialAction.Restrict);
+            });
+
+        mb.CreateTable(
+            name: ""Orders"",
+            columns: t => new {
+                Id         = t.Column<Guid>(nullable: false,
+                    defaultValueSql: ""NEWSEQUENTIALID()""),
+                CustomerId = t.Column<Guid>(nullable: false),
+                Status     = t.Column<string>(
+                    maxLength: 20, nullable: false,
+                    defaultValue: ""Pending""),
+                Total      = t.Column<decimal>(
+                    type: ""decimal(18,2)"", nullable: false),
+                CreatedAt  = t.Column<DateTime>(nullable: false,
+                    defaultValueSql: ""GETUTCDATE()""),
+                ShippedAt  = t.Column<DateTime>(nullable: true)
+            },
+            constraints: t => {
+                t.PrimaryKey(""PK_Orders"", x => x.Id);
+                t.ForeignKey(
+                    name: ""FK_Orders_Customers"",
+                    column: x => x.CustomerId,
+                    principalTable: ""Customers"",
+                    principalColumn: ""Id"",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        mb.CreateTable(
+            name: ""OrderLines"",
+            columns: t => new {
+                Id        = t.Column<int>(nullable: false)
+                    .Annotation(""SqlServer:Identity"",""1,1""),
+                OrderId   = t.Column<Guid>(nullable: false),
+                ProductId = t.Column<int>(nullable: false),
+                Quantity  = t.Column<int>(nullable: false),
+                UnitPrice = t.Column<decimal>(
+                    type: ""decimal(18,2)"", nullable: false)
+            },
+            constraints: t => {
+                t.PrimaryKey(""PK_OrderLines"", x => x.Id);
+                t.ForeignKey(""FK_Lines_Orders"",
+                    x => x.OrderId, ""Orders"", ""Id"",
+                    onDelete: ReferentialAction.Cascade);
+                t.ForeignKey(""FK_Lines_Products"",
+                    x => x.ProductId, ""Products"", ""Id"",
+                    onDelete: ReferentialAction.Restrict);
+            });
+
+        mb.AddColumn<string>(
+            name: ""PhoneNumber"",
+            table: ""Customers"",
+            maxLength: 20,
+            nullable: true);
+
+        mb.CreateIndex(
+            name: ""IX_Customers_Email"",
+            table: ""Customers"",
+            column: ""Email"",
+            unique: true);
+
+        mb.CreateIndex(
+            name: ""IX_Products_Sku"",
+            table: ""Products"",
+            column: ""Sku"",
+            unique: true);
+
+        mb.CreateIndex(
+            name: ""IX_Orders_CustomerId"",
+            table: ""Orders"",
+            column: ""CustomerId"");
+    }
+}";
+
+    // ── Generated SQL ────────────────────────────────────────────────
+    private const string sqlCode =
+@"-- ============================================================
+-- Migration: CreateWebShop
+-- Gegenereerd door AI op basis van EF Core migration
+-- Database: SQL Server  |  Dialect: T-SQL
+-- ============================================================
+
+-- ── 1. Customers ─────────────────────────────────────────────
+CREATE TABLE [dbo].[Customers] (
+    [Id]           UNIQUEIDENTIFIER  NOT NULL
+                   DEFAULT (NEWSEQUENTIALID()),
+    [Email]        NVARCHAR(255)     NOT NULL,
+    [FullName]     NVARCHAR(120)     NOT NULL,
+    [PasswordHash] NVARCHAR(512)     NOT NULL,
+    [CreatedAt]    DATETIME2         NOT NULL
+                   DEFAULT (GETUTCDATE()),
+    [IsActive]     BIT               NOT NULL
+                   DEFAULT (1),
+    CONSTRAINT [PK_Customers] PRIMARY KEY ([Id])
+);
+
+-- ── 2. Products ──────────────────────────────────────────────
+CREATE TABLE [dbo].[Products] (
+    [Id]         INT               NOT NULL
+                 IDENTITY(1,1),
+    [Sku]        NVARCHAR(50)      NOT NULL,
+    [Name]       NVARCHAR(200)     NOT NULL,
+    [Price]      DECIMAL(18,2)     NOT NULL,
+    [Stock]      INT               NOT NULL
+                 DEFAULT (0),
+    [CategoryId] INT               NOT NULL,
+    CONSTRAINT [PK_Products] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_Products_Categories]
+        FOREIGN KEY ([CategoryId])
+        REFERENCES [dbo].[Categories] ([Id])
+        ON DELETE NO ACTION
+);
+
+-- ── 3. Orders ────────────────────────────────────────────────
+CREATE TABLE [dbo].[Orders] (
+    [Id]         UNIQUEIDENTIFIER  NOT NULL
+                 DEFAULT (NEWSEQUENTIALID()),
+    [CustomerId] UNIQUEIDENTIFIER  NOT NULL,
+    [Status]     NVARCHAR(20)      NOT NULL
+                 DEFAULT ('Pending'),
+    [Total]      DECIMAL(18,2)     NOT NULL,
+    [CreatedAt]  DATETIME2         NOT NULL
+                 DEFAULT (GETUTCDATE()),
+    [ShippedAt]  DATETIME2         NULL,
+    CONSTRAINT [PK_Orders] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_Orders_Customers]
+        FOREIGN KEY ([CustomerId])
+        REFERENCES [dbo].[Customers] ([Id])
+        ON DELETE CASCADE
+);
+
+-- ── 4. OrderLines ────────────────────────────────────────────
+CREATE TABLE [dbo].[OrderLines] (
+    [Id]        INT           NOT NULL IDENTITY(1,1),
+    [OrderId]   UNIQUEIDENTIFIER NOT NULL,
+    [ProductId] INT           NOT NULL,
+    [Quantity]  INT           NOT NULL,
+    [UnitPrice] DECIMAL(18,2) NOT NULL,
+    CONSTRAINT [PK_OrderLines] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_Lines_Orders]
+        FOREIGN KEY ([OrderId])
+        REFERENCES [dbo].[Orders] ([Id])
+        ON DELETE CASCADE,
+    CONSTRAINT [FK_Lines_Products]
+        FOREIGN KEY ([ProductId])
+        REFERENCES [dbo].[Products] ([Id])
+        ON DELETE NO ACTION
+);
+
+-- ── 5. ALTER TABLE – nieuwe kolom toevoegen ──────────────────
+ALTER TABLE [dbo].[Customers]
+    ADD [PhoneNumber] NVARCHAR(20) NULL;
+
+-- ── 6. Indexen ───────────────────────────────────────────────
+CREATE UNIQUE INDEX [IX_Customers_Email]
+    ON [dbo].[Customers] ([Email]);
+
+CREATE UNIQUE INDEX [IX_Products_Sku]
+    ON [dbo].[Products] ([Sku]);
+
+CREATE INDEX [IX_Orders_CustomerId]
+    ON [dbo].[Orders] ([CustomerId]);
+
+-- ── Klaar ─────────────────────────────────────────────────────
+-- 4 tabellen aangemaakt
+-- 5 foreign keys gedefinieerd
+-- 3 indexen aangemaakt (2 unique)
+-- 1 kolom toegevoegd via ALTER TABLE";
+
+    private async Task StartConversion()
+    {
+        stage = Stage.Processing;
+        progress = 0;
+        StateHasChanged();
+
+        for (int i = 0; i <= 100; i += 2)
+        {
+            progress = Math.Min(i, 100);
+            StateHasChanged();
+            await Task.Delay(45);
+        }
+
+        stage = Stage.Typing;
+        displayedCode = "";
+        StateHasChanged();
+
+        var lines = sqlCode.Split('\n');
+        for (int i = 0; i < lines.Length; i++)
+        {
+            displayedCode = i == 0 ? lines[0] : displayedCode + "\n" + lines[i];
+            StateHasChanged();
+            await Task.Delay(50);
+        }
+
+        stage = Stage.Done;
+        StateHasChanged();
+    }
+
+    private void Reset()
+    {
+        stage = Stage.Idle;
+        displayedCode = "";
+        progress = 0;
+    }
+
+    public void Dispose() { }
+}
