@@ -1,0 +1,382 @@
+/* ============================================
+   AI Code Converter – Demo Page Styles
+   ============================================ */
+
+/* === Wrapper === */
+.demo-wrapper {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #06071a 0%, #0d0f2e 50%, #06071a 100%);
+    padding: 1.5rem 2rem 2rem;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    color: #e0e0e0;
+    box-sizing: border-box;
+}
+
+/* === Header === */
+.demo-header {
+    text-align: center;
+    margin-bottom: 1.5rem;
+}
+
+.badge-ai {
+    display: inline-block;
+    background: linear-gradient(90deg, #6366f1, #8b5cf6);
+    color: white;
+    padding: 0.35rem 1.2rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    letter-spacing: 0.06em;
+    box-shadow: 0 2px 12px rgba(99,102,241,0.4);
+}
+
+.demo-header h1 {
+    font-size: 2.6rem;
+    font-weight: 800;
+    color: white;
+    margin: 0.4rem 0 0.3rem;
+    letter-spacing: -0.02em;
+}
+
+.arrow-glow {
+    color: #818cf8;
+    text-shadow: 0 0 24px #6366f1, 0 0 48px #6366f1;
+}
+
+.demo-header p {
+    color: #6b7280;
+    font-size: 1rem;
+    margin: 0;
+}
+
+/* === Code Arena === */
+.code-arena {
+    display: flex;
+    gap: 1.2rem;
+    align-items: flex-start;
+    max-width: 1500px;
+    margin: 0 auto;
+}
+
+/* === Code Panels === */
+.code-panel {
+    flex: 1;
+    background: #1e1e1e;
+    border-radius: 14px;
+    border: 1px solid #2d2d2d;
+    overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    transition: border-color 0.4s ease, box-shadow 0.4s ease, opacity 0.4s ease;
+}
+
+.code-panel.csharp-variant {
+    opacity: 0.25;
+}
+
+.code-panel.csharp-variant.glowing {
+    opacity: 1;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 1px #6366f1, 0 8px 40px rgba(99, 102, 241, 0.35);
+}
+
+/* === Panel Header === */
+.panel-top {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    background: #252526;
+    padding: 0.55rem 1rem;
+    border-bottom: 1px solid #333;
+}
+
+.dots {
+    display: flex;
+    gap: 0.35rem;
+    margin-right: 0.2rem;
+}
+
+.dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+}
+
+.dot.rd { background: #ff5f57; }
+.dot.yw { background: #febc2e; }
+.dot.gn { background: #28c840; }
+
+.file-label {
+    font-size: 0.8rem;
+    color: #9ca3af;
+    flex: 1;
+    font-family: 'Cascadia Code', 'Consolas', monospace;
+}
+
+.lang-tag {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.18rem 0.55rem;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.php-tag {
+    background: rgba(136, 146, 190, 0.15);
+    color: #9ba5d0;
+    border: 1px solid rgba(136, 146, 190, 0.3);
+}
+
+.cs-tag {
+    background: rgba(149, 97, 226, 0.15);
+    color: #b07ce8;
+    border: 1px solid rgba(149, 97, 226, 0.3);
+}
+
+/* === Code Content === */
+.code-pre {
+    padding: 1rem 1.4rem;
+    margin: 0;
+    font-family: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+    font-size: 0.8rem;
+    line-height: 1.65;
+    color: #d4d4d4;
+    white-space: pre;
+    overflow-x: auto;
+    min-height: 420px;
+    tab-size: 4;
+}
+
+/* === Blinking Cursor === */
+.cursor {
+    color: #818cf8;
+    animation: blink 1s step-end infinite;
+    font-size: 0.85rem;
+}
+
+.cursor.hidden {
+    visibility: hidden;
+}
+
+@keyframes blink {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0; }
+}
+
+/* === Middle Controls === */
+.controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 2.5rem;
+    gap: 1.2rem;
+    min-width: 155px;
+    flex-shrink: 0;
+}
+
+.mid-arrow {
+    font-size: 2.2rem;
+    color: #2d3748;
+    transition: color 0.5s ease, text-shadow 0.5s ease;
+    user-select: none;
+}
+
+.mid-arrow.lit {
+    color: #818cf8;
+    text-shadow: 0 0 16px #6366f1;
+}
+
+/* === Convert Button === */
+.btn-ai {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    padding: 0.9rem 1.3rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    line-height: 1.5;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    box-shadow: 0 4px 18px rgba(99, 102, 241, 0.5);
+    width: 138px;
+}
+
+.btn-ai:hover {
+    transform: translateY(-3px) scale(1.04);
+    box-shadow: 0 10px 30px rgba(99, 102, 241, 0.65);
+}
+
+.btn-ai:active {
+    transform: translateY(0) scale(0.97);
+}
+
+.btn-lightning {
+    font-size: 1.4rem;
+    display: block;
+    margin-bottom: 0.15rem;
+}
+
+/* === Processing State === */
+.ai-working {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    width: 138px;
+}
+
+.ai-working p {
+    font-size: 0.8rem;
+    color: #6b7280;
+    margin: 0;
+    text-align: center;
+}
+
+.ring-spinner {
+    width: 46px;
+    height: 46px;
+    border: 3px solid #1a1a2e;
+    border-top-color: #6366f1;
+    border-right-color: #8b5cf6;
+    border-radius: 50%;
+    animation: spin 0.75s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.progress-track {
+    width: 100%;
+    height: 5px;
+    background: #1e1e2e;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #6366f1, #a78bfa);
+    border-radius: 3px;
+    transition: width 0.08s linear;
+}
+
+.progress-pct {
+    font-size: 0.78rem;
+    color: #818cf8;
+    font-weight: 600;
+    font-family: 'Cascadia Code', monospace;
+}
+
+/* === Done State === */
+.ai-done {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.65rem;
+    width: 138px;
+}
+
+.ai-done p {
+    font-size: 0.85rem;
+    color: #6b7280;
+    margin: 0;
+}
+
+.check-mark {
+    width: 46px;
+    height: 46px;
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: white;
+    font-size: 1.4rem;
+    font-weight: 700;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 16px rgba(16, 185, 129, 0.45);
+    animation: pop-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes pop-in {
+    0%   { transform: scale(0) rotate(-15deg); }
+    100% { transform: scale(1) rotate(0deg); }
+}
+
+.btn-reset {
+    background: transparent;
+    border: 1px solid #2d3748;
+    color: #6b7280;
+    padding: 0.35rem 0;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    transition: border-color 0.2s, color 0.2s;
+    width: 100%;
+}
+
+.btn-reset:hover {
+    border-color: #6366f1;
+    color: #818cf8;
+}
+
+/* === Differences Bar === */
+.diff-bar {
+    max-width: 1500px;
+    margin: 1.5rem auto 0;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid #1f2937;
+    border-radius: 12px;
+    padding: 1rem 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.8rem;
+    animation: fade-up 0.5s ease both;
+}
+
+@keyframes fade-up {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.diff-title {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #4b5563;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    width: 100%;
+}
+
+.diff-item {
+    font-size: 0.85rem;
+    color: #6b7280;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.before {
+    font-family: 'Cascadia Code', 'Consolas', monospace;
+    background: rgba(239, 68, 68, 0.12);
+    color: #f87171;
+    padding: 0.12rem 0.4rem;
+    border-radius: 4px;
+    border: 1px solid rgba(239, 68, 68, 0.25);
+    font-size: 0.8rem;
+}
+
+.after {
+    font-family: 'Cascadia Code', 'Consolas', monospace;
+    background: rgba(16, 185, 129, 0.12);
+    color: #34d399;
+    padding: 0.12rem 0.4rem;
+    border-radius: 4px;
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    font-size: 0.8rem;
+}

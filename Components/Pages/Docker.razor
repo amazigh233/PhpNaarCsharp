@@ -1,0 +1,337 @@
+@page "/docker"
+@layout FullscreenLayout
+@rendermode InteractiveServer
+
+<PageTitle>AI Docker Deployment – Demo</PageTitle>
+
+<div class="docker-wrapper">
+
+    <!-- Header -->
+    <div class="docker-header">
+        <div class="badge-docker">🐳 Deployment met AI</div>
+        <h1>Van <span class="hl-server">1 Server</span> naar <span class="hl-docker">Docker Containers</span></h1>
+        <p>Druk op de knop om te zien hoe AI jouw app deployt met Docker</p>
+    </div>
+
+    <!-- Animation Stage -->
+    <div class="stage-area">
+
+        @if (stage == Stage.Idle || stage == Stage.Transforming)
+        {
+            <!-- Single server -->
+            <div class="server-box @(stage == Stage.Transforming ? "exploding" : "")">
+                <div class="server-tower">
+                    <div class="server-unit">
+                        <div class="server-leds"><span class="led green"></span><span class="led green"></span><span class="led yellow blink"></span></div>
+                        <div class="server-drive"></div>
+                        <div class="server-drive"></div>
+                    </div>
+                    <div class="server-unit">
+                        <div class="server-leds"><span class="led green"></span><span class="led red"></span><span class="led green"></span></div>
+                        <div class="server-drive"></div>
+                    </div>
+                    <div class="server-unit">
+                        <div class="server-leds"><span class="led green"></span><span class="led green"></span><span class="led green"></span></div>
+                        <div class="server-drive"></div>
+                        <div class="server-drive"></div>
+                    </div>
+                </div>
+                <div class="server-label">
+                    🖥️ Monoliet Server
+                    @if (stage == Stage.Idle)
+                    {
+                        <span class="server-sub">Alles op 1 machine</span>
+                    }
+                    else
+                    {
+                        <span class="server-sub splitting">Opsplitsen...</span>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (stage == Stage.Transforming)
+        {
+            <div class="arrow-transform">⚡</div>
+        }
+
+        @if (stage == Stage.Done || stage == Stage.Transforming)
+        {
+            <div class="containers-grid @(stage == Stage.Done ? "visible" : "hidden-grid")">
+                @foreach (var c in containers)
+                {
+                    <div class="container-card @(stage == Stage.Done ? "pop" : "")" style="animation-delay: @(c.Delay)ms;">
+                        <div class="container-top">
+                            <span class="container-icon">@c.Icon</span>
+                            <span class="container-name">@c.Name</span>
+                            <span class="container-status @(c.Status)">@(c.Status == "running" ? "● running" : "● starting")</span>
+                        </div>
+                        <div class="container-port">Port <span>@c.Port</span></div>
+                        <div class="container-image">@c.Image</div>
+                    </div>
+                }
+            </div>
+        }
+
+    </div>
+
+    <!-- Control button -->
+    <div class="btn-row">
+        @if (stage == Stage.Idle)
+        {
+            <button class="btn-docker" @onclick="StartDemo">
+                <span>🐳</span> Deploy met Docker
+            </button>
+        }
+        else if (stage == Stage.Transforming)
+        {
+            <button class="btn-docker processing" disabled>
+                <span class="spin-icon">⚙️</span> Containers aanmaken...
+            </button>
+        }
+        else
+        {
+            <button class="btn-reset-docker" @onclick="Reset">↺ Opnieuw</button>
+        }
+    </div>
+
+    <!-- Code comparison section -->
+    @if (stage == Stage.Done)
+    {
+        <div class="compare-section">
+
+            <!-- File selector tabs -->
+            <div class="compare-tabs-row">
+                @foreach (var tab in compareTabs)
+                {
+                    <button class="compare-tab @(activeTab == tab.Key ? "active" : "")"
+                            @onclick="() => activeTab = tab.Key">
+                        @tab.Label
+                    </button>
+                }
+            </div>
+
+            <div class="compare-grid">
+
+                <!-- BEFORE panel -->
+                <div class="compare-panel before-panel">
+                    <div class="panel-header-bar before-bar">
+                        <div class="panel-dots">
+                            <span class="dot rd"></span><span class="dot yw"></span><span class="dot gn"></span>
+                        </div>
+                        <span class="panel-filename">@compareTabs.First(t => t.Key == activeTab).BeforeFile</span>
+                        <span class="panel-badge server-badge">🖥️ Zonder Docker</span>
+                    </div>
+                    <pre class="compare-pre">@compareTabs.First(t => t.Key == activeTab).BeforeCode</pre>
+                </div>
+
+                <!-- Arrow -->
+                <div class="compare-arrow @(stage == Stage.Done ? "lit" : "")">🐳</div>
+
+                <!-- AFTER panel -->
+                <div class="compare-panel after-panel">
+                    <div class="panel-header-bar after-bar">
+                        <div class="panel-dots">
+                            <span class="dot rd"></span><span class="dot yw"></span><span class="dot gn"></span>
+                        </div>
+                        <span class="panel-filename">@compareTabs.First(t => t.Key == activeTab).AfterFile</span>
+                        <span class="panel-badge docker-badge-sm">🐳 Met Docker</span>
+                    </div>
+                    <pre class="compare-pre after-code">@compareTabs.First(t => t.Key == activeTab).AfterCode</pre>
+                </div>
+
+            </div>
+        </div>
+    }
+
+</div>
+
+@code {
+    private enum Stage { Idle, Transforming, Done }
+    private Stage stage = Stage.Idle;
+    private string activeTab = "config";
+
+    private record ContainerInfo(string Icon, string Name, string Image, string Port, string Status, int Delay);
+    private record CompareTab(string Key, string Label, string BeforeFile, string BeforeCode, string AfterFile, string AfterCode);
+
+    private readonly List<ContainerInfo> containers = new()
+    {
+        new("🌐", "web",      "phpnaarc#:latest",    "8080:80",   "running",  0),
+        new("🗄️", "database", "postgres:16-alpine",  "5432:5432", "running",  120),
+        new("⚡", "cache",    "redis:7-alpine",       "6379:6379", "running",  240),
+        new("🔀", "proxy",    "nginx:stable-alpine",  "443:443",   "running",  360),
+        new("📊", "monitor",  "grafana/grafana:latest","3000:3000","starting", 480),
+        new("🔍", "logs",     "elasticsearch:8.13.0", "9200:9200", "starting", 600),
+    };
+
+    private readonly List<CompareTab> compareTabs = new()
+    {
+        new("config", "⚙️ Configuratie",
+            "appsettings.Production.json",
+@"{
+  ""Logging"": {
+    ""LogLevel"": {
+      ""Default"": ""Warning""
+    }
+  },
+  ""ConnectionStrings"": {
+    ""Default"": ""Server=192.168.1.10;
+      Database=appdb;
+      User=sa;
+      Password=Welkom01!""
+  },
+  ""Redis"": {
+    ""Host"": ""192.168.1.11:6379""
+  },
+  ""AllowedHosts"": ""myserver.local""
+}
+
+// ⚠️  Hardcoded server IP-adressen
+// ⚠️  Wachtwoord in versiecontrole
+// ⚠️  Werkt alleen op die ene server",
+            "docker-compose.yml",
+@"services:
+  web:
+    build: .
+    environment:
+      - ConnectionStrings__Default=
+          Host=database;Database=appdb;
+          Username=appuser;
+          Password=${DB_PASSWORD}
+      - Redis__Host=cache:6379
+    depends_on:
+      database:
+        condition: service_healthy
+      cache:
+        condition: service_started
+
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: appdb
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    healthcheck:
+      test: [""CMD"",""pg_isready""]
+      interval: 5s
+
+  cache:
+    image: redis:7-alpine
+
+// ✅  Geen hardcoded IP's – servicenamen
+// ✅  Wachtwoorden via .env bestand
+// ✅  Draait overal hetzelfde"),
+
+        new("deploy", "🚀 Deployment",
+            "deploy-server.bat",
+@"@echo off
+REM Handmatige deploy op 1 server
+
+REM 1. Stop de lopende app
+net stop MyApp
+
+REM 2. Kopieer bestanden naar server
+xcopy /E /Y .\publish\* C:\inetpub\MyApp\
+
+REM 3. Update database (handmatig)
+sqlcmd -S 192.168.1.10 -i migrations.sql
+
+REM 4. Start de app opnieuw
+net start MyApp
+
+REM ⚠️  Downtime tijdens deployment
+REM ⚠️  Werkt alleen op Windows
+REM ⚠️  Verbinding met vaste server nodig
+REM ⚠️  Rollback = handmatig terugkopiëren",
+            "deploy.sh",
+@"#!/bin/bash
+set -e
+
+echo ""🐳 Zero-downtime Docker deployment...""
+
+# Build nieuwe image
+docker build -t myapp:$(git rev-parse --short HEAD) .
+docker tag myapp:$(git rev-parse --short HEAD) myapp:latest
+
+# Draai database migraties in container
+docker compose run --rm web dotnet ef database update
+
+# Rolling update – geen downtime
+docker compose up -d --no-deps --build web
+
+# Health check
+echo ""⏳ Health check...""
+until curl -sf http://localhost/health; do
+  sleep 2
+done
+
+echo ""✅ Deployment klaar!""
+docker compose ps
+
+# ✅  Zero downtime
+# ✅  Draait op elke machine (Linux/Mac/Win)
+# ✅  Automatische rollback mogelijk
+# ✅  Elke versie als image opgeslagen"),
+
+        new("scale", "📈 Schalen",
+            "handmatig-schalen.txt",
+@"Zonder Docker – meer gebruikers opvangen:
+
+1. Bel de systeembeheerder
+2. Bestel een nieuwe server (2-4 weken)
+3. Installeer Windows Server + IIS
+4. Kopieer applicatie handmatig
+5. Configureer load balancer handmatig
+6. Update DNS records
+7. Test alles handmatig
+
+Totale tijd: 2-6 weken
+Kosten: €2.000 – €8.000 per server
+
+Terugschalen:
+- Server staat er toch, betaal je altijd
+- Uitzetten = data kwijt
+
+// ⚠️  Traag, duur, foutgevoelig",
+            "scale-command.sh",
+@"#!/bin/bash
+
+# Naar 5 web-instanties opschalen
+docker compose up -d --scale web=5
+
+# Output:
+# [+] Running 5/5
+#  ✔ Container web-1  Started
+#  ✔ Container web-2  Started
+#  ✔ Container web-3  Started
+#  ✔ Container web-4  Started
+#  ✔ Container web-5  Started
+
+# Terugschalen als het rustiger is
+docker compose up -d --scale web=1
+
+# Of automatisch met Docker Swarm:
+docker service scale myapp_web=10
+
+# ✅  Schalen in seconden
+# ✅  Betaal alleen wat je gebruikt
+# ✅  Automatisch via metrics mogelijk
+# ✅  Werkt op elke cloud of eigen server"),
+    };
+
+    private async Task StartDemo()
+    {
+        stage = Stage.Transforming;
+        StateHasChanged();
+        await Task.Delay(1800);
+        stage = Stage.Done;
+        StateHasChanged();
+    }
+
+    private void Reset()
+    {
+        stage = Stage.Idle;
+        activeTab = "config";
+    }
+}
+

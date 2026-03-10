@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "35+eu/EHPiw=",
+  "success": true,
+  "projectFilePath": "C:\\phpnaarc#\\PhpNaarCsharp\\PhpNaarCsharp.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\bilal\\.nuget\\packages\\microsoft.aspnetcore.app.internal.assets\\10.0.3\\microsoft.aspnetcore.app.internal.assets.10.0.3.nupkg.sha512"
+  ],
+  "logs": []
+}

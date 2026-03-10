@@ -1,0 +1,467 @@
+@page "/ai-analyse"
+@layout FullscreenLayout
+@rendermode InteractiveServer
+
+<PageTitle>AI Code Analyse – Demo</PageTitle>
+
+<div class="analyse-wrapper">
+
+    <div class="analyse-header">
+        <div class="badge-analyse">🤖 AI Code Analyse</div>
+        <h1>Code <span class="hl-analyse">analyseren</span> met AI</h1>
+        <p>AI schrijft automatisch comments, documentatie én unit tests voor jouw code</p>
+    </div>
+
+    <!-- Code arena -->
+    <div class="code-arena">
+
+        <!-- Left: clean code -->
+        <div class="code-panel">
+            <div class="panel-top">
+                <div class="dots"><span class="dot rd"></span><span class="dot yw"></span><span class="dot gn"></span></div>
+                <span class="file-label">OrderProcessor.cs</span>
+                <span class="lang-tag clean-tag">Zonder comments</span>
+            </div>
+            <pre class="code-pre">@cleanCode</pre>
+        </div>
+
+        <!-- Middle controls -->
+        <div class="controls">
+            @if (stage == Stage.Idle)
+            {
+                <button class="btn-ai" @onclick="StartAnalysis">
+                    <span class="btn-icon">🤖</span>
+                    Analyseer<br/>met AI
+                </button>
+            }
+            else if (stage == Stage.Analyzing)
+            {
+                <div class="ai-working">
+                    <div class="ring-spinner"></div>
+                    <p>AI leest code...</p>
+                    <div class="progress-track">
+                        <div class="progress-bar" style="width:@progress%"></div>
+                    </div>
+                    <span class="progress-pct">@progress%</span>
+                </div>
+            }
+            else
+            {
+                <div class="ai-done">
+                    <div class="check-mark">✓</div>
+                    <p>Klaar!</p>
+                    <button class="btn-reset" @onclick="Reset">↺ Opnieuw</button>
+                </div>
+            }
+            <div class="mid-arrow @(stage != Stage.Idle ? "lit" : "")">→</div>
+        </div>
+
+        <!-- Right: AI commented code -->
+        <div class="code-panel @(stage == Stage.Idle ? "dimmed" : "glowing")">
+            <div class="panel-top">
+                <div class="dots"><span class="dot rd"></span><span class="dot yw"></span><span class="dot gn"></span></div>
+                <span class="file-label">OrderProcessor.cs</span>
+                <span class="lang-tag ai-tag">✨ AI Comments</span>
+            </div>
+            <pre class="code-pre">@displayedCode<span class="cursor @(stage == Stage.Writing ? "" : "hidden")">█</span></pre>
+        </div>
+
+    </div>
+
+    <!-- Docs + Tests (appear after analysis) -->
+    @if (stage == Stage.Writing || stage == Stage.Done)
+    {
+        <div class="results-section @(stage == Stage.Done ? "visible" : "fading-in")">
+            <div class="results-tabs">
+                <button class="results-tab @(activeTab == "docs" ? "active" : "")"  @onclick='() => activeTab = "docs"'>📚 Documentatie</button>
+                <button class="results-tab @(activeTab == "tests" ? "active" : "")" @onclick='() => activeTab = "tests"'>🧪 Unit Tests</button>
+            </div>
+
+            @if (activeTab == "docs")
+            {
+                <div class="docs-grid">
+                    @foreach (var doc in docSections)
+                    {
+                        <div class="doc-card">
+                            <div class="doc-card-header">
+                                <span class="doc-icon">@doc.Icon</span>
+                                <span class="doc-name">@doc.Name</span>
+                                <span class="doc-kind">@doc.Kind</span>
+                            </div>
+                            <p class="doc-desc">@doc.Description</p>
+                            @if (doc.Params.Any())
+                            {
+                                <div class="doc-params-section">
+                                    <span class="doc-section-label">Parameters</span>
+                                    @foreach (var p in doc.Params)
+                                    {
+                                        <div class="doc-param-row">
+                                            <span class="param-name">@p.Name</span>
+                                            <span class="param-desc">@p.Desc</span>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            @if (doc.Returns is not null)
+                            {
+                                <div class="doc-returns">
+                                    <span class="doc-section-label">Returns</span>
+                                    <span class="returns-text">@doc.Returns</span>
+                                </div>
+                            }
+                            @if (doc.Notes.Any())
+                            {
+                                <div class="doc-notes">
+                                    @foreach (var n in doc.Notes)
+                                    {
+                                        <div class="doc-note">💡 @n</div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="tests-panel">
+                    <div class="tests-header">
+                        <span class="tests-file">OrderProcessorTests.cs</span>
+                        <span class="tests-badge">xUnit + Moq</span>
+                        <span class="tests-count">6 tests gegenereerd</span>
+                    </div>
+                    <pre class="tests-code">@testCode</pre>
+                </div>
+            }
+        </div>
+    }
+
+</div>
+
+@code {
+    private enum Stage { Idle, Analyzing, Writing, Done }
+    private Stage stage = Stage.Idle;
+    private string activeTab = "docs";
+    private int progress = 0;
+    private string displayedCode = "";
+
+    private record DocParam(string Name, string Desc);
+    private record DocSection(string Icon, string Name, string Kind, string Description, string? Returns, List<DocParam> Params, List<string> Notes);
+
+    // ── Clean code (no comments) ──────────────────────────────────────────────
+    private const string cleanCode =
+@"public class OrderProcessor
+{
+    private readonly IRepository<Order> _repo;
+    private readonly ITaxService _tax;
+    private readonly IInventory _inv;
+
+    public OrderProcessor(
+        IRepository<Order> repo,
+        ITaxService tax,
+        IInventory inv)
+    {
+        _repo = repo; _tax = tax; _inv = inv;
+    }
+
+    public async Task<OrderResult> ProcessAsync(
+        OrderRequest req)
+    {
+        if (req?.Items?.Any() != true)
+            throw new ArgumentException(nameof(req));
+
+        var stock = await _inv.CheckAsync(req.Items);
+        if (!stock.AllAvailable)
+            return OrderResult.Fail(stock.Missing);
+
+        var sub   = req.Items.Sum(i => i.Price * i.Qty);
+        var disc  = CalcDiscount(req.CustomerId, sub);
+        var net   = sub - disc;
+        var vat   = await _tax.CalcAsync(net, req.Country);
+        var total = net + vat;
+
+        var order = new Order {
+            Id        = Guid.NewGuid(),
+            CustomerId= req.CustomerId,
+            Items     = req.Items,
+            Subtotal  = sub,  Discount = disc,
+            Tax       = vat,  Total    = total,
+            CreatedAt = DateTime.UtcNow,
+            Status    = OrderStatus.Pending
+        };
+
+        await _repo.SaveAsync(order);
+        await _inv.ReserveAsync(req.Items, order.Id);
+        return OrderResult.Ok(order);
+    }
+
+    private decimal CalcDiscount(
+        Guid customerId, decimal sub)
+    {
+        return GetTier(customerId) switch {
+            Tier.Bronze   => sub * 0.05m,
+            Tier.Silver   => sub * 0.10m,
+            Tier.Gold     => sub * 0.15m,
+            Tier.Platinum => sub > 500
+                ? sub * 0.25m : sub * 0.20m,
+            _             => 0m
+        };
+    }
+}";
+
+    // ── Same code WITH AI-generated comments ─────────────────────────────────
+    private const string commentedCode =
+@"/// <summary>
+/// Verwerkt orders end-to-end:
+/// voorraad → korting → BTW → opslaan.
+/// Thread-safe via async/await.
+/// </summary>
+public class OrderProcessor
+{
+    // Dependencies via constructor injection (DIP principe)
+    private readonly IRepository<Order> _repo; // Datalaag
+    private readonly ITaxService _tax;         // BTW-berekening
+    private readonly IInventory _inv;          // Voorraadbeheer
+
+    /// <summary>Initialiseert processor met verplichte services.</summary>
+    public OrderProcessor(
+        IRepository<Order> repo,
+        ITaxService tax,
+        IInventory inv)
+    {
+        _repo = repo; _tax = tax; _inv = inv;
+    }
+
+    /// <summary>
+    /// Verwerkt een bestelverzoek volledig asynchroon.
+    /// </summary>
+    /// <param name=""req"">Bestelverzoek (items + klant + land).</param>
+    /// <returns>OrderResult: succes + order of fout + reden.</returns>
+    /// <exception cref=""ArgumentException"">Als req null of leeg is.</exception>
+    public async Task<OrderResult> ProcessAsync(
+        OrderRequest req)
+    {
+        // Guard clause: vroeg afwijzen bij ongeldige invoer
+        if (req?.Items?.Any() != true)
+            throw new ArgumentException(nameof(req));
+
+        // Controleer ALLE items tegelijk – slechts 1 database-aanroep
+        var stock = await _inv.CheckAsync(req.Items);
+        if (!stock.AllAvailable)
+            return OrderResult.Fail(stock.Missing); // Geef ontbrekende SKUs terug
+
+        // Stapsgewijze prijsberekening (auditeerbaar)
+        var sub   = req.Items.Sum(i => i.Price * i.Qty); // Som van alle regels
+        var disc  = CalcDiscount(req.CustomerId, sub);    // Loyaliteitskorting
+        var net   = sub - disc;                           // Na korting
+        var vat   = await _tax.CalcAsync(net, req.Country); // BTW per land
+        var total = net + vat;                            // Eindbedrag klant
+
+        // Bouw Order-object met alle berekende waarden
+        var order = new Order {
+            Id        = Guid.NewGuid(),  // RFC 4122 UUID
+            CustomerId= req.CustomerId,
+            Items     = req.Items,
+            Subtotal  = sub,  Discount = disc,
+            Tax       = vat,  Total    = total,
+            CreatedAt = DateTime.UtcNow, // Altijd UTC opslaan!
+            Status    = OrderStatus.Pending
+        };
+
+        // Atomair: sla op én reserveer voorraad (twee-staps commit)
+        await _repo.SaveAsync(order);
+        await _inv.ReserveAsync(req.Items, order.Id);
+        return OrderResult.Ok(order);
+    }
+
+    /// <summary>
+    /// Berekent kortingspercentage o.b.v. klanttier en bestelbedrag.
+    /// Platinum boven €500: 25%, anders 20%.
+    /// </summary>
+    /// <param name=""customerId"">Klant-ID voor tier-lookup.</param>
+    /// <param name=""sub"">Subtotaal voor procentuele berekening.</param>
+    private decimal CalcDiscount(
+        Guid customerId, decimal sub)
+    {
+        // Pattern matching op enum – exhaustief en leesbaar
+        return GetTier(customerId) switch {
+            Tier.Bronze   => sub * 0.05m, //  5% – instapkorting
+            Tier.Silver   => sub * 0.10m, // 10% – vaste klant
+            Tier.Gold     => sub * 0.15m, // 15% – premium klant
+            Tier.Platinum => sub > 500    // Drempelwaarde €500
+                ? sub * 0.25m : sub * 0.20m, // 25% of 20%
+            _             => 0m           //  0% – geen tier
+        };
+    }
+}";
+
+    // ── Generated unit tests ──────────────────────────────────────────────────
+    private const string testCode =
+@"public class OrderProcessorTests
+{
+    private readonly Mock<IRepository<Order>> _repo = new();
+    private readonly Mock<ITaxService>        _tax  = new();
+    private readonly Mock<IInventory>         _inv  = new();
+    private readonly OrderProcessor _sut;
+
+    public OrderProcessorTests()
+        => _sut = new(_repo.Object, _tax.Object, _inv.Object);
+
+    // ── Validatie ────────────────────────────────────────────────────
+    [Fact]
+    public async Task ProcessAsync_NullRequest_ThrowsArgumentException()
+    {
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => _sut.ProcessAsync(null!));
+    }
+
+    // ── Voorraadcontrole ─────────────────────────────────────────────
+    [Fact]
+    public async Task ProcessAsync_OutOfStock_ReturnsFailure()
+    {
+        var items = new[] { new OrderItem(""SKU-1"", 1, 10m) };
+        _inv.Setup(i => i.CheckAsync(items))
+            .ReturnsAsync(StockResult.Missing(""SKU-1""));
+
+        var result = await _sut.ProcessAsync(
+            new OrderRequest { Items = items });
+
+        Assert.False(result.IsSuccess);
+        Assert.Contains(""SKU-1"", result.MissingItems);
+    }
+
+    // ── Kortingsberekening per tier ──────────────────────────────────
+    [Theory]
+    [InlineData(Tier.Bronze,    100,   5)]  //  5%
+    [InlineData(Tier.Silver,    100,  10)]  // 10%
+    [InlineData(Tier.Gold,      100,  15)]  // 15%
+    [InlineData(Tier.Platinum,  600, 150)]  // 25% boven €500
+    [InlineData(Tier.Platinum,  400,  80)]  // 20% onder €500
+    public async Task ProcessAsync_Discount_CorrectPerTier(
+        Tier tier, decimal sub, decimal expected)
+    {
+        SetupSuccessfulOrder(tier, sub);
+
+        var result = await _sut.ProcessAsync(CreateRequest(sub));
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(expected, result.Order.Discount);
+    }
+
+    // ── Side-effects ────────────────────────────────────────────────
+    [Fact]
+    public async Task ProcessAsync_SavesOrderAndReservesStock()
+    {
+        SetupSuccessfulOrder(Tier.Bronze, 100m);
+        var req = CreateRequest(100m);
+
+        await _sut.ProcessAsync(req);
+
+        // Verifieer BEIDE side-effects worden aangeroepen
+        _repo.Verify(r => r.SaveAsync(It.IsAny<Order>()), Times.Once);
+        _inv.Verify(i => i.ReserveAsync(req.Items, It.IsAny<Guid>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ProcessAsync_CreatedAt_IsUtc()
+    {
+        SetupSuccessfulOrder(Tier.Bronze, 50m);
+
+        var result = await _sut.ProcessAsync(CreateRequest(50m));
+
+        Assert.Equal(DateTimeKind.Utc, result.Order.CreatedAt.Kind);
+    }
+
+    [Fact]
+    public async Task ProcessAsync_NewOrder_StatusIsPending()
+    {
+        SetupSuccessfulOrder(Tier.Silver, 200m);
+
+        var result = await _sut.ProcessAsync(CreateRequest(200m));
+
+        Assert.Equal(OrderStatus.Pending, result.Order.Status);
+    }
+}";
+
+    // ── Documentation data ────────────────────────────────────────────────────
+    private readonly List<DocSection> docSections = new()
+    {
+        new(
+            Icon: "🏗️", Name: "OrderProcessor", Kind: "class",
+            Description: "Verwerkt bestellingen end-to-end: van voorraadcontrole tot definitief opgeslagen order. Combineert drie services via constructor-injectie volgens het Dependency Inversion Principle.",
+            Returns: null,
+            Params: new() { },
+            Notes: new() {
+                "Thread-safe: alle I/O via async/await, geen gedeelde mutable state",
+                "Volgt DIP: afhankelijkheden via interfaces, eenvoudig te mocken in tests",
+                "Single Responsibility: alleen orkestratie, geen business logic in de klasse zelf"
+            }
+        ),
+        new(
+            Icon: "⚙️", Name: "ProcessAsync", Kind: "method",
+            Description: "Verwerkt een bestelverzoek volledig asynchroon. Voert achtereenvolgens validatie, voorraadcontrole, prijsberekening en persistentie uit.",
+            Returns: "OrderResult.Ok(order) bij succes, OrderResult.Fail(missing) bij uitverkochte items",
+            Params: new() {
+                new("req", "OrderRequest met items[], CustomerId en ShippingAddress.Country")
+            },
+            Notes: new() {
+                "Één database-call voor voorraad van alle items tegelijk (N+1-probleem vermeden)",
+                "Gooit ArgumentException als vroeg-afwijzing (guard clause patroon)",
+                "SaveAsync + ReserveAsync worden sequentieel uitgevoerd (twee-staps commit)"
+            }
+        ),
+        new(
+            Icon: "💰", Name: "CalcDiscount", Kind: "private method",
+            Description: "Berekent het kortingsbedrag op basis van klanttier en orderbedrag. Gebruikt C# switch expression voor uitputtende, leesbare matching.",
+            Returns: "Kortingsbedrag als decimal (0m als geen tier of onbekend tier)",
+            Params: new() {
+                new("customerId", "Guid van de klant – tier wordt opgezocht via GetTier()"),
+                new("sub",        "Subtotaal vóór korting, gebruikt als berekeningsbasis")
+            },
+            Notes: new() {
+                "Platinum-klanten: 25% bij orders boven €500, anders 20% (drempelwaarde-logica)",
+                "Switch expression is exhaustief door de _ wildcard – compiler-gegarandeerd",
+                "Pure functie: geen side-effects, eenvoudig unit-testbaar met [Theory]"
+            }
+        ),
+    };
+
+    // ── Logic ─────────────────────────────────────────────────────────────────
+    private async Task StartAnalysis()
+    {
+        stage = Stage.Analyzing;
+        progress = 0;
+        StateHasChanged();
+
+        for (int i = 0; i <= 100; i += 2)
+        {
+            progress = i;
+            StateHasChanged();
+            await Task.Delay(40);
+        }
+
+        stage = Stage.Writing;
+        displayedCode = "";
+        activeTab = "docs";
+        StateHasChanged();
+
+        var lines = commentedCode.Split('\n');
+        for (int i = 0; i < lines.Length; i++)
+        {
+            displayedCode = i == 0 ? lines[0] : displayedCode + "\n" + lines[i];
+            StateHasChanged();
+            await Task.Delay(55);
+        }
+
+        stage = Stage.Done;
+        StateHasChanged();
+    }
+
+    private void Reset()
+    {
+        stage = Stage.Idle;
+        displayedCode = "";
+        progress = 0;
+        activeTab = "docs";
+    }
+}

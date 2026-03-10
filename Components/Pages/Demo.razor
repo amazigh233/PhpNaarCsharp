@@ -1,0 +1,213 @@
+@page "/demo"
+@layout FullscreenLayout
+@rendermode InteractiveServer
+@implements IDisposable
+
+<PageTitle>AI Code Converter – PHP → C#</PageTitle>
+
+<div class="demo-wrapper">
+
+    <div class="demo-header">
+        <div class="badge-ai">🤖 Kunstmatige Intelligentie</div>
+        <h1>PHP <span class="arrow-glow">→</span> C# Converter</h1>
+        <p>Druk op de knop om te zien hoe AI code omzet in één klik</p>
+    </div>
+
+    <div class="code-arena">
+
+        <!-- PHP Panel -->
+        <div class="code-panel">
+            <div class="panel-top">
+                <div class="dots">
+                    <span class="dot rd"></span>
+                    <span class="dot yw"></span>
+                    <span class="dot gn"></span>
+                </div>
+                <span class="file-label">Calculator.php</span>
+                <span class="lang-tag php-tag">PHP</span>
+            </div>
+            <pre class="code-pre">@phpCode</pre>
+        </div>
+
+        <!-- Middle controls -->
+        <div class="controls">
+            @if (stage == Stage.Idle)
+            {
+                <button class="btn-ai" @onclick="StartConversion">
+                    <span class="btn-lightning">⚡</span>
+                    Converteer<br />met AI
+                </button>
+            }
+            else if (stage == Stage.Processing)
+            {
+                <div class="ai-working">
+                    <div class="ring-spinner"></div>
+                    <p>AI analyseert...</p>
+                    <div class="progress-track">
+                        <div class="progress-bar" style="width: @progress%"></div>
+                    </div>
+                    <span class="progress-pct">@progress%</span>
+                </div>
+            }
+            else
+            {
+                <div class="ai-done">
+                    <div class="check-mark">✓</div>
+                    <p>Klaar!</p>
+                    <button class="btn-reset" @onclick="Reset">↺ Opnieuw</button>
+                </div>
+            }
+            <div class="mid-arrow @(stage == Stage.Done || stage == Stage.Typing ? "lit" : "")">→</div>
+        </div>
+
+        <!-- C# Panel -->
+        <div class="code-panel csharp-variant @(stage != Stage.Idle ? "glowing" : "")">
+            <div class="panel-top">
+                <div class="dots">
+                    <span class="dot rd"></span>
+                    <span class="dot yw"></span>
+                    <span class="dot gn"></span>
+                </div>
+                <span class="file-label">Calculator.cs</span>
+                <span class="lang-tag cs-tag">C#</span>
+            </div>
+            <pre class="code-pre">@displayedCode<span class="cursor @(stage == Stage.Typing ? "" : "hidden")">█</span></pre>
+        </div>
+
+    </div>
+
+    @if (stage == Stage.Done)
+    {
+        <div class="diff-bar">
+            <span class="diff-title">Belangrijkste verschillen:</span>
+            <div class="diff-item"><span class="before">$variable</span> → <span class="after">variable</span></div>
+            <div class="diff-item"><span class="before">$this-></span> → <span class="after">this.</span></div>
+            <div class="diff-item"><span class="before">echo</span> → <span class="after">Console.WriteLine</span></div>
+            <div class="diff-item"><span class="before">pow()</span> → <span class="after">Math.Pow()</span></div>
+            <div class="diff-item"><span class="before">camelCase</span> → <span class="after">PascalCase</span></div>
+            <div class="diff-item"><span class="before">float</span> → <span class="after">double</span></div>
+        </div>
+    }
+
+</div>
+
+@code {
+    private enum Stage { Idle, Processing, Typing, Done }
+    private Stage stage = Stage.Idle;
+    private int progress = 0;
+    private string displayedCode = "";
+
+    private const string phpCode =
+@"<?php
+class Calculator {
+    private float $result = 0;
+
+    public function add(
+        float $a, float $b
+    ): float {
+        $this->result = $a + $b;
+        return $this->result;
+    }
+
+    public function multiply(
+        float $a, float $b
+    ): float {
+        $this->result = $a * $b;
+        return $this->result;
+    }
+
+    public function power(
+        float $base, int $exp
+    ): float {
+        $this->result = pow($base, $exp);
+        return $this->result;
+    }
+
+    public function getResult(): float {
+        return $this->result;
+    }
+}
+
+$calc = new Calculator();
+$calc->add(10, 5);
+$calc->multiply(3, 4);
+$calc->power(2, 8);
+echo ""Result: "" . $calc->getResult();
+?>";
+
+    private const string csharpCode =
+@"public class Calculator
+{
+    private double result = 0;
+
+    public double Add(
+        double a, double b)
+    {
+        result = a + b;
+        return result;
+    }
+
+    public double Multiply(
+        double a, double b)
+    {
+        result = a * b;
+        return result;
+    }
+
+    public double Power(
+        double baseVal, int exp)
+    {
+        result = Math.Pow(baseVal, exp);
+        return result;
+    }
+
+    public double GetResult()
+    {
+        return result;
+    }
+}
+
+var calc = new Calculator();
+calc.Add(10, 5);
+calc.Multiply(3, 4);
+calc.Power(2, 8);
+Console.WriteLine($""Result: {calc.GetResult()}"");";
+
+    private async Task StartConversion()
+    {
+        stage = Stage.Processing;
+        progress = 0;
+        StateHasChanged();
+
+        for (int i = 0; i <= 100; i += 3)
+        {
+            progress = Math.Min(i, 100);
+            StateHasChanged();
+            await Task.Delay(52);
+        }
+
+        stage = Stage.Typing;
+        displayedCode = "";
+        StateHasChanged();
+
+        var lines = csharpCode.Split('\n');
+        for (int i = 0; i < lines.Length; i++)
+        {
+            displayedCode = i == 0 ? lines[0] : displayedCode + "\n" + lines[i];
+            StateHasChanged();
+            await Task.Delay(65);
+        }
+
+        stage = Stage.Done;
+        StateHasChanged();
+    }
+
+    private void Reset()
+    {
+        stage = Stage.Idle;
+        displayedCode = "";
+        progress = 0;
+    }
+
+    public void Dispose() { }
+}
